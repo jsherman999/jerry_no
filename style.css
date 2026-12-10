@@ -43,25 +43,33 @@ body {
 .controls {
   display: flex;
   justify-content: center;
-  width: 100%;
+  align-items: center;
+  gap: 20px;
+  width: min(820px, 100%);
+  flex-wrap: wrap;
 }
 
-.no-jerry-btn {
+.action-btn {
   appearance: none;
   border: 5px solid #222;
   border-radius: 999px;
-  background: #e63946;
   color: #fff;
   font-family: inherit;
-  font-size: clamp(1.5rem, 4vw, 2.2rem);
+  font-size: clamp(1.3rem, 3.6vw, 2rem);
   font-weight: 900;
-  letter-spacing: 0.06em;
-  padding: 18px 56px;
+  letter-spacing: 0.05em;
+  padding: 16px 40px;
   cursor: pointer;
-  box-shadow: 0 9px 0 #8b1a23, 0 12px 0 #222;
   transition: transform 0.06s ease, box-shadow 0.06s ease, background-color 0.1s ease;
   user-select: none;
   touch-action: manipulation;
+  flex: 1 1 220px;
+  max-width: 310px;
+}
+
+.no-jerry-btn {
+  background: #e63946;
+  box-shadow: 0 9px 0 #8b1a23, 0 12px 0 #222;
 }
 
 .no-jerry-btn:hover {
@@ -72,4 +80,19 @@ body {
 .no-jerry-btn.pressed {
   transform: translateY(7px);
   box-shadow: 0 2px 0 #8b1a23, 0 5px 0 #222;
+}
+
+.jerry-yes-btn {
+  background: #2a9d4f;
+  box-shadow: 0 9px 0 #186431, 0 12px 0 #222;
+}
+
+.jerry-yes-btn:hover {
+  background: #32b25b;
+}
+
+.jerry-yes-btn:active,
+.jerry-yes-btn.pressed {
+  transform: translateY(7px);
+  box-shadow: 0 2px 0 #186431, 0 5px 0 #222;
 }

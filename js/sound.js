@@ -44,6 +44,47 @@ export function playWhoosh() {
   osc.stop(now + 0.31);
 }
 
+export function playYesBoost() {
+  const ctx = getCtx();
+  if (!ctx || ctx.state !== 'running') return;
+  const now = ctx.currentTime;
+
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(440, now);
+  osc.frequency.exponentialRampToValueAtTime(660, now + 0.09);
+
+  gain.gain.setValueAtTime(0.14, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.12);
+}
+
+export function playGoodPop(scored = true) {
+  const ctx = getCtx();
+  if (!ctx || ctx.state !== 'running') return;
+  const now = ctx.currentTime;
+
+  const notes = scored ? [523.25, 659.25, 783.99] : [360, 300];
+  notes.forEach((freq, i) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    const start = now + i * 0.055;
+    osc.frequency.setValueAtTime(freq, start);
+    gain.gain.setValueAtTime(0.16, start);
+    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.14);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + 0.15);
+  });
+}
+
 export function playDropThud() {
   const ctx = getCtx();
   if (!ctx || ctx.state !== 'running') return;
@@ -55,7 +96,7 @@ export function playDropThud() {
   osc.frequency.setValueAtTime(150, now);
   osc.frequency.exponentialRampToValueAtTime(52, now + 0.14);
 
-  gain.gain.setValueAtTime(0.2, now);
+  gain.gain.setValueAtTime(0.16, now);
   gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
 
   osc.connect(gain);

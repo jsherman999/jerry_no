@@ -8,6 +8,11 @@ import boulderStick from './boulderStick.js';
 import giantMousetrap from './giantMousetrap.js';
 import mysteryPotion from './mysteryPotion.js';
 import litDynamite from './litDynamite.js';
+import henryKissinger from './henryKissinger.js';
+import emperorStarWars from './emperorStarWars.js';
+import citizenKane from './citizenKane.js';
+import burkeAlien from './burkeAlien.js';
+import theAlien from './theAlien.js';
 
 export const DANGERS = [
   radioactiveHelmet,
@@ -15,4 +20,9 @@ export const DANGERS = [
   giantMousetrap,
   mysteryPotion,
   litDynamite,
+  henryKissinger,
+  emperorStarWars,
+  citizenKane,
+  burkeAlien,
+  theAlien,
 ];

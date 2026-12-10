@@ -1,0 +1,75 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  height: 100%;
+  background: #f3efe6;
+  font-family: "Comic Sans MS", "Chalkboard SE", "Marker Felt", "Trebuchet MS", sans-serif;
+  overflow: hidden;
+}
+
+.app {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 16px;
+}
+
+.stage-wrap {
+  width: min(820px, 100%);
+  aspect-ratio: 800 / 500;
+  background: #fffdf7;
+  border: 5px solid #222;
+  border-radius: 18px;
+  box-shadow: 0 10px 0 #222;
+  overflow: hidden;
+  position: relative;
+}
+
+#game-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.controls {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.no-jerry-btn {
+  appearance: none;
+  border: 5px solid #222;
+  border-radius: 999px;
+  background: #e63946;
+  color: #fff;
+  font-family: inherit;
+  font-size: clamp(1.5rem, 4vw, 2.2rem);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  padding: 18px 56px;
+  cursor: pointer;
+  box-shadow: 0 9px 0 #8b1a23, 0 12px 0 #222;
+  transition: transform 0.06s ease, box-shadow 0.06s ease, background-color 0.1s ease;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.no-jerry-btn:hover {
+  background: #f04350;
+}
+
+.no-jerry-btn:active,
+.no-jerry-btn.pressed {
+  transform: translateY(7px);
+  box-shadow: 0 2px 0 #8b1a23, 0 5px 0 #222;
+}

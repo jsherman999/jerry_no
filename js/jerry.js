@@ -1,6 +1,6 @@
 // Jerry character state and simple cartoon renderer.
 // Jerry's face uses his real avatar photo and NEVER changes expression,
-// even when he goes horizontal.
+// even when he jumps or goes horizontal.
 
 export const FLOOR_Y = 412;
 
@@ -11,6 +11,8 @@ export function createJerry(startX = 250) {
   return {
     x: startX,
     y: FLOOR_Y,
+    vy: 0,
+    isJumping: false,
     facing: 1, // 1 = right, -1 = left
     speed: 135, // px/sec
     walkPhase: 0,
@@ -47,19 +49,21 @@ export function getJerryHeadPos(jerry) {
 export function drawJerry(ctx, jerry, time) {
   ctx.save();
 
-  // Pivot around Jerry's feet on the floor so he tips cleanly to horizontal
+  // Pivot around Jerry's feet so he tips cleanly to horizontal
   const pivotX = jerry.x + jerry.shakeX;
   const pivotY = jerry.y;
   const angle = jerry.deadProgress * (Math.PI / 2) * jerry.fallDir;
+  const airHeight = Math.max(0, FLOOR_Y - jerry.y);
 
-  // Ground shadow
+  // Ground shadow (stays on FLOOR_Y and shrinks smoothly as Jerry jumps higher)
   ctx.save();
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
+  const shadowScale = Math.max(0.35, 1 - airHeight / 260);
+  ctx.fillStyle = `rgba(0, 0, 0, ${0.14 * shadowScale})`;
   ctx.beginPath();
   if (jerry.deadProgress > 0.5) {
     ctx.ellipse(pivotX + jerry.fallDir * 68, FLOOR_Y + 4, 72, 10, 0, 0, Math.PI * 2);
   } else {
-    ctx.ellipse(pivotX, FLOOR_Y + 4, 28, 8, 0, 0, Math.PI * 2);
+    ctx.ellipse(pivotX, FLOOR_Y + 4, 28 * shadowScale, 8 * shadowScale, 0, 0, Math.PI * 2);
   }
   ctx.fill();
   ctx.restore();
@@ -69,14 +73,26 @@ export function drawJerry(ctx, jerry, time) {
   ctx.translate(pivotX, pivotY + horizontalOffsetY);
   ctx.rotate(angle);
 
-  // Walking bounce & idle breathing (frozen once dead)
+  // Walking bounce & idle breathing (frozen once dead or airborne)
   const aliveFactor = 1 - jerry.deadProgress;
-  const walkBob = jerry.isWalking ? Math.abs(Math.sin(jerry.walkPhase)) * -5 * aliveFactor : 0;
-  const idleBob = !jerry.isWalking ? Math.sin(time * 2.6) * 1.5 * aliveFactor : 0;
+  const airborne = jerry.isJumping && airHeight > 4;
+  const walkBob =
+    !airborne && jerry.isWalking ? Math.abs(Math.sin(jerry.walkPhase)) * -5 * aliveFactor : 0;
+  const idleBob =
+    !airborne && !jerry.isWalking ? Math.sin(time * 2.6) * 1.5 * aliveFactor : 0;
   const bob = walkBob + idleBob;
 
-  const legSwing = jerry.isWalking ? Math.sin(jerry.walkPhase) * 18 * aliveFactor : 0;
-  const armSwing = jerry.isWalking ? -Math.sin(jerry.walkPhase) * 16 * aliveFactor : 0;
+  const legSwing = airborne
+    ? 14 * aliveFactor
+    : jerry.isWalking
+      ? Math.sin(jerry.walkPhase) * 18 * aliveFactor
+      : 0;
+  const legLift = airborne ? -14 * aliveFactor : 0;
+  const armSwing = airborne
+    ? 0
+    : jerry.isWalking
+      ? -Math.sin(jerry.walkPhase) * 16 * aliveFactor
+      : 0;
 
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
@@ -88,18 +104,16 @@ export function drawJerry(ctx, jerry, time) {
   // Back leg
   ctx.beginPath();
   ctx.moveTo(-6 * jerry.facing, hipY);
-  ctx.lineTo(-8 * jerry.facing - legSwing, -4);
+  ctx.lineTo(-8 * jerry.facing - legSwing, -4 + legLift);
   ctx.stroke();
-  // Back shoe
-  drawShoe(ctx, -8 * jerry.facing - legSwing, -4, jerry.facing);
+  drawShoe(ctx, -8 * jerry.facing - legSwing, -4 + legLift, jerry.facing);
 
   // Front leg
   ctx.beginPath();
   ctx.moveTo(6 * jerry.facing, hipY);
-  ctx.lineTo(8 * jerry.facing + legSwing, -4);
+  ctx.lineTo(8 * jerry.facing + legSwing, -4 + legLift * 0.8);
   ctx.stroke();
-  // Front shoe
-  drawShoe(ctx, 8 * jerry.facing + legSwing, -4, jerry.facing);
+  drawShoe(ctx, 8 * jerry.facing + legSwing, -4 + legLift * 0.8, jerry.facing);
 
   // --- Simple Cartoon Torso (t-shirt) ---
   const shoulderY = -92 + bob;
@@ -115,8 +129,9 @@ export function drawJerry(ctx, jerry, time) {
   ctx.stroke();
 
   // --- Arms ---
+  const jumpArmRaise = airborne ? 0.55 * aliveFactor : 0;
   const reachX = jerry.armReach * 28 * jerry.facing;
-  const reachY = jerry.armReach * -8 + jerry.armRaise * -44;
+  const reachY = jerry.armReach * -8 + Math.max(jerry.armRaise, jumpArmRaise) * -44;
 
   // Back arm
   ctx.beginPath();
@@ -149,7 +164,6 @@ export function drawJerry(ctx, jerry, time) {
   ctx.clip();
 
   if (jerry.faceImg && jerry.faceImg.complete && jerry.faceImg.naturalWidth > 0) {
-    // Flip subtly only if desired—actually keeping his real face unflipped looks even funnier & more recognizable
     ctx.drawImage(
       jerry.faceImg,
       -headRx - 4,
@@ -158,7 +172,6 @@ export function drawJerry(ctx, jerry, time) {
       (headRy + 3) * 2
     );
   } else {
-    // Minimal fallback while image loads
     ctx.fillStyle = '#222';
     ctx.beginPath();
     ctx.arc(-8, headY - 4, 3, 0, Math.PI * 2);

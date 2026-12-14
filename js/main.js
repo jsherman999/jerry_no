@@ -4,6 +4,7 @@ import { FLOOR_Y, createJerry, drawJerry } from './jerry.js';
 import {
   unlockAudio,
   playWhoosh,
+  playJump,
   playYesBoost,
   playGoodPop,
   playDropThud,
@@ -15,10 +16,14 @@ const CANVAS_W = 800;
 const CANVAS_H = 500;
 const MIN_X = 115;
 const MAX_X = 685;
+const JERRY_JUMP_VEL = -710;
+const JERRY_GRAVITY = 1550;
+const JUMP_CLEAR_HEIGHT = 54;
 
 const canvas = document.getElementById('game-canvas');
 const ctx = canvas.getContext('2d');
 const noJerryBtn = document.getElementById('no-jerry-btn');
+const jumpJerryBtn = document.getElementById('jump-jerry-btn');
 const jerryYesBtn = document.getElementById('jerry-yes-btn');
 
 function setupCanvasResolution() {
@@ -104,11 +109,9 @@ function pickGoodDef() {
 }
 
 function pickSpawnKind() {
-  // First two drops introduce 1 bad thing and 1 good thing
   if (spawnCount === 0) return 'bad';
   if (spawnCount === 1) return 'good';
 
-  // Keep a lively mix of good & bad when multiple items are active
   const active = items.filter((it) => it.status !== 'FLUNG');
   const badCount = active.filter((it) => it.kind === 'bad').length;
   const goodCount = active.filter((it) => it.kind === 'good').length;
@@ -120,8 +123,8 @@ function pickSpawnKind() {
 
 function pickSpawnX(singleItemMode) {
   const active = items.filter((it) => it.status !== 'FLUNG');
-  const minJerryDist = singleItemMode ? 200 : 95;
-  const minItemGap = 76;
+  const minJerryDist = singleItemMode ? 200 : 105;
+  const minItemGap = 80;
 
   for (let attempt = 0; attempt < 35; attempt++) {
     const candidate = MIN_X + Math.random() * (MAX_X - MIN_X);
@@ -131,7 +134,6 @@ function pickSpawnX(singleItemMode) {
     return candidate;
   }
 
-  // Fallback: pick farthest open side from Jerry
   return jerry.x < CANVAS_W / 2 ? MAX_X - 35 : MIN_X + 35;
 }
 
@@ -177,14 +179,12 @@ function pickJerryTarget() {
     return null;
   }
 
-  // If any landed item was explicitly approved with JERRY YES, go for it immediately
   const approved = landed.find((it) => it.approved);
   if (approved) {
     targetItemId = approved.uid;
     return approved;
   }
 
-  // Otherwise pick a random landed item so multiple items create real suspense
   const chosen = landed[Math.floor(Math.random() * landed.length)];
   targetItemId = chosen.uid;
   return chosen;
@@ -243,9 +243,26 @@ function triggerNoJerry() {
     targetItemId = null;
   }
 
-  // Brief pause at Jerry's current spot before he notices the next thing
   jerryPauseTimer = 0.35;
   playWhoosh();
+}
+
+function triggerJumpJerry() {
+  unlockAudio();
+  flashButton(jumpJerryBtn);
+
+  if (gamePhase === 'DEAD' && phaseTimer > 0.45) {
+    resetAfterDead();
+    return;
+  }
+  if (gamePhase !== 'PLAYING') return;
+
+  if (!jerry.isJumping) {
+    jerry.isJumping = true;
+    jerry.vy = JERRY_JUMP_VEL;
+    jerryPauseTimer = 0;
+    playJump();
+  }
 }
 
 function triggerJerryYes() {
@@ -299,7 +316,12 @@ function startHarming(item) {
   items = items.filter((it) => it.uid !== item.uid);
   targetItemId = null;
 
+  jerry.y = FLOOR_Y;
+  jerry.vy = 0;
+  jerry.isJumping = false;
   jerry.isWalking = false;
+  jerry.facing = item.x >= jerry.x ? 1 : -1;
+
   gamePhase = 'HARMING';
   phaseTimer = 0;
   harmSoundPlayed = false;
@@ -312,6 +334,9 @@ function startHarming(item) {
 }
 
 function resetAfterDead() {
+  jerry.y = FLOOR_Y;
+  jerry.vy = 0;
+  jerry.isJumping = false;
   jerry.deadProgress = 0;
   jerry.armReach = 0;
   jerry.armRaise = 0;
@@ -334,12 +359,16 @@ function resetAfterDead() {
 }
 
 noJerryBtn.addEventListener('click', triggerNoJerry);
+jumpJerryBtn.addEventListener('click', triggerJumpJerry);
 jerryYesBtn.addEventListener('click', triggerJerryYes);
 
 window.addEventListener('keydown', (e) => {
   if (e.code === 'ArrowLeft' || e.code === 'KeyN' || e.code === 'KeyA') {
     e.preventDefault();
     triggerNoJerry();
+  } else if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+    e.preventDefault();
+    triggerJumpJerry();
   } else if (e.code === 'ArrowRight' || e.code === 'KeyY' || e.code === 'KeyD') {
     e.preventDefault();
     triggerJerryYes();
@@ -349,7 +378,6 @@ window.addEventListener('keydown', (e) => {
 function update(dt, time) {
   phaseTimer += dt;
 
-  // Always update pop effects
   for (const fx of popEffects) {
     fx.age += dt;
   }
@@ -358,7 +386,19 @@ function update(dt, time) {
   if (gamePhase === 'PLAYING') {
     runTime += dt;
 
-    // 1. Update all items (dropping & flung)
+    // 1. Update Jerry's jump physics
+    if (jerry.isJumping) {
+      jerry.vy += JERRY_GRAVITY * dt;
+      jerry.y += jerry.vy * dt;
+      if (jerry.y >= FLOOR_Y) {
+        jerry.y = FLOOR_Y;
+        jerry.vy = 0;
+        jerry.isJumping = false;
+      }
+    }
+    const jumpHeight = FLOOR_Y - jerry.y;
+
+    // 2. Update all items (dropping & flung)
     const gravity = getGravity();
     for (const item of items) {
       if (item.status === 'DROPPING') {
@@ -383,7 +423,6 @@ function update(dt, time) {
       }
     }
 
-    // Remove off-screen flung items
     items = items.filter((item) => {
       if (item.status !== 'FLUNG') return true;
       return (
@@ -394,7 +433,7 @@ function update(dt, time) {
       );
     });
 
-    // 2. Spawn new items as room allows
+    // 3. Spawn new items as room allows
     const activeCount = items.filter((it) => it.status !== 'FLUNG').length;
     const maxItems = getMaxSimultaneousItems();
     if (activeCount < maxItems) {
@@ -405,8 +444,8 @@ function update(dt, time) {
       }
     }
 
-    // 3. Move Jerry toward his target item
-    if (jerryPauseTimer > 0) {
+    // 4. Move Jerry toward his target item
+    if (jerryPauseTimer > 0 && !jerry.isJumping) {
       jerryPauseTimer -= dt;
       jerry.isWalking = false;
       return;
@@ -417,31 +456,43 @@ function update(dt, time) {
       target = pickJerryTarget();
     }
 
-    if (!target) {
+    if (target) {
+      const dx = target.x - jerry.x;
+      const dist = Math.abs(dx);
+      const stopDist = target.def.interactDistance ?? (target.kind === 'good' ? 50 : 58);
+
+      jerry.facing = dx >= 0 ? 1 : -1;
+
+      if (dist > stopDist) {
+        jerry.isWalking = true;
+        const speedMult = target.approved ? 2.4 : 1;
+        const moveSpeed = getJerryBaseSpeed() * speedMult;
+        const step = Math.min(dist - stopDist, moveSpeed * dt);
+        jerry.x += jerry.facing * step;
+        jerry.walkPhase += dt * (target.approved ? 18 : 11);
+      } else if (target.kind === 'good') {
+        collectGoodItem(target);
+        return;
+      } else if (jumpHeight < JUMP_CLEAR_HEIGHT) {
+        startHarming(target);
+        return;
+      }
+    } else {
       jerry.isWalking = false;
-      return;
     }
 
-    const dx = target.x - jerry.x;
-    const dist = Math.abs(dx);
-    const stopDist = target.def.interactDistance ?? (target.kind === 'good' ? 50 : 58);
-
-    jerry.facing = dx >= 0 ? 1 : -1;
-
-    if (dist > stopDist) {
-      jerry.isWalking = true;
-      const speedMult = target.approved ? 2.4 : 1;
-      const moveSpeed = getJerryBaseSpeed() * speedMult;
-      const step = Math.min(dist - stopDist, moveSpeed * dt);
-      jerry.x += jerry.facing * step;
-      jerry.walkPhase += dt * (target.approved ? 18 : 11);
-    } else {
-      if (target.kind === 'good') {
-        collectGoodItem(target);
-      } else {
-        startHarming(target);
+    // 5. Hazard collision: running into ANY landed bad thing kills Jerry unless he jumps over it!
+    if (jumpHeight < JUMP_CLEAR_HEIGHT) {
+      for (const item of items) {
+        if (item.kind !== 'bad' || item.status !== 'LANDED') continue;
+        if (item.uid === targetItemId) continue;
+        if (Math.abs(item.x - jerry.x) <= 34) {
+          startHarming(item);
+          return;
+        }
       }
     }
+
     return;
   }
 
@@ -562,6 +613,26 @@ function drawRoom(ctx) {
   ctx.stroke();
 }
 
+function drawTargetHighlight(ctx, item, time) {
+  const pulse = 0.5 + 0.5 * Math.sin(time * 5.5);
+
+  ctx.save();
+  // Subtle warm-gold spotlight pool on the floor under the targeted item
+  ctx.fillStyle = `rgba(255, 209, 102, ${0.28 + pulse * 0.18})`;
+  ctx.beginPath();
+  ctx.ellipse(item.x, FLOOR_Y + 2, 44 + pulse * 5, 11 + pulse * 2, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Subtle pulsing dashed halo behind the targeted item
+  ctx.strokeStyle = `rgba(245, 158, 11, ${0.45 + pulse * 0.35})`;
+  ctx.lineWidth = 3;
+  ctx.setLineDash([7, 6]);
+  ctx.beginPath();
+  ctx.arc(item.x, item.y - 36, 42 + pulse * 4, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
 function drawScoreBadge(ctx) {
   ctx.save();
   const text = String(score);
@@ -593,7 +664,6 @@ function drawItemLabels(ctx, labeledItems) {
   ctx.save();
   ctx.font = '700 16px "Comic Sans MS", "Chalkboard SE", "Trebuchet MS", sans-serif';
 
-  // Compute label boxes and stagger vertically if two labels overlap
   const placed = [];
   const sorted = [...labeledItems].sort((a, b) => a.x - b.x);
 
@@ -613,13 +683,14 @@ function drawItemLabels(ctx, labeledItems) {
       }
     }
     cy = Math.min(CANVAS_H - boxH / 2 - 6, cy);
-    placed.push({ cx, cy, boxW, boxH, label });
+    const isTarget = gamePhase === 'PLAYING' && item.uid === targetItemId;
+    placed.push({ cx, cy, boxW, boxH, label, isTarget });
   }
 
   for (const p of placed) {
-    ctx.fillStyle = '#ffffff';
-    ctx.strokeStyle = '#222';
-    ctx.lineWidth = 3;
+    ctx.fillStyle = p.isTarget ? '#fef3c7' : '#ffffff';
+    ctx.strokeStyle = p.isTarget ? '#d97706' : '#222';
+    ctx.lineWidth = p.isTarget ? 3.5 : 3;
     ctx.beginPath();
     ctx.roundRect(p.cx - p.boxW / 2, p.cy - p.boxH / 2, p.boxW, p.boxH, 10);
     ctx.fill();
@@ -656,7 +727,6 @@ function drawPopEffects(ctx) {
     ctx.save();
     ctx.globalAlpha = alpha;
 
-    // Expanding pop burst ring + cartoon sparkles
     const burstR = 16 + t * 52;
     const count = fx.scored ? 8 : 5;
     for (let i = 0; i < count; i++) {
@@ -672,7 +742,6 @@ function drawPopEffects(ctx) {
       ctx.stroke();
     }
 
-    // Floating +points text when user pressed JERRY YES
     if (fx.scored && fx.points > 0) {
       const riseY = fx.y - 16 - t * 56;
       ctx.font = '900 30px "Comic Sans MS", "Chalkboard SE", sans-serif';
@@ -703,6 +772,14 @@ function drawItem(ctx, item, time) {
 function render(time) {
   drawRoom(ctx);
 
+  // Highlight the item Jerry is currently going toward
+  if (gamePhase === 'PLAYING') {
+    const target = getTargetItem();
+    if (target) {
+      drawTargetHighlight(ctx, target, time);
+    }
+  }
+
   // Harm background layer if needed
   if (harmingItem && (gamePhase === 'HARMING' || gamePhase === 'DEAD')) {
     const def = harmingItem.def;
@@ -713,13 +790,13 @@ function render(time) {
     }
   }
 
-  // Draw Jerry
-  drawJerry(ctx, jerry, time);
-
-  // Draw all active items in the room
+  // Draw non-harming items behind Jerry so he visibly leaps OVER them when jumping
   for (const item of items) {
     drawItem(ctx, item, time);
   }
+
+  // Draw Jerry
+  drawJerry(ctx, jerry, time);
 
   // Draw active harming item on top of Jerry
   if (harmingItem && (gamePhase === 'HARMING' || gamePhase === 'DEAD')) {
@@ -733,15 +810,12 @@ function render(time) {
     }
   }
 
-  // Draw pop-away & floating points animations
   drawPopEffects(ctx);
 
-  // Draw basic labels for active non-flung items (plus harming item)
   const labeled = items.filter((it) => it.status !== 'FLUNG');
   if (harmingItem) labeled.push(harmingItem);
   drawItemLabels(ctx, labeled);
 
-  // Minimal numeric score badge
   drawScoreBadge(ctx);
 }
 

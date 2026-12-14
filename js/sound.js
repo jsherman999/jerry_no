@@ -44,6 +44,26 @@ export function playWhoosh() {
   osc.stop(now + 0.31);
 }
 
+export function playJump() {
+  const ctx = getCtx();
+  if (!ctx || ctx.state !== 'running') return;
+  const now = ctx.currentTime;
+
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(220, now);
+  osc.frequency.exponentialRampToValueAtTime(620, now + 0.16);
+
+  gain.gain.setValueAtTime(0.18, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.19);
+}
+
 export function playYesBoost() {
   const ctx = getCtx();
   if (!ctx || ctx.state !== 'running') return;

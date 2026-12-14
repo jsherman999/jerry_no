@@ -46,8 +46,12 @@ let spawnTimer = 0.65;
 let jerryPauseTimer = 0;
 let nextUid = 1;
 let spawnCount = 0;
+let goodSpawnCount = 0;
 let lastBadId = null;
 let lastGoodId = null;
+let dangerBag = [];
+let goodBag = [];
+let kindBag = [];
 
 // Active items in the room (both good and bad)
 // { uid, kind: 'bad'|'good', def, x, y, vx, vy, rotation, vRot, bounced, status: 'DROPPING'|'LANDED'|'FLUNG', approved }
@@ -88,37 +92,72 @@ function getJerryBaseSpeed() {
   return 135 + getDifficulty() * 65;
 }
 
-function pickDangerDef() {
-  if (DANGERS.length === 1) return DANGERS[0];
-  if (spawnCount === 0) {
-    const first = DANGERS.find((d) => d.id === 'radioactive-helmet');
-    if (first) return first;
+function shuffleArray(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
   }
-  const pool = DANGERS.filter((d) => d.id !== lastBadId);
-  const chosen = pool[Math.floor(Math.random() * pool.length)];
+  return copy;
+}
+
+function refillBag(pool, lastId) {
+  const bag = shuffleArray(pool);
+  // Avoid immediate back-to-back repeat across bag boundary
+  if (bag.length > 1 && bag[bag.length - 1].id === lastId) {
+    [bag[0], bag[bag.length - 1]] = [bag[bag.length - 1], bag[0]];
+  }
+  return bag;
+}
+
+function pickDangerDef() {
+  if (DANGERS.length === 0) return null;
+  if (DANGERS.length === 1) return DANGERS[0];
+  if (dangerBag.length === 0) {
+    dangerBag = refillBag(DANGERS, lastBadId);
+  }
+  const chosen = dangerBag.pop();
   lastBadId = chosen.id;
   return chosen;
 }
 
 function pickGoodDef() {
+  if (GOODS.length === 0) return null;
   if (GOODS.length === 1) return GOODS[0];
-  const pool = GOODS.filter((g) => g.id !== lastGoodId);
-  const chosen = pool[Math.floor(Math.random() * pool.length)];
+
+  // Always make the blue MultiPail bucket the 1st good thing of every run
+  if (goodSpawnCount === 0) {
+    const bucket = GOODS.find((g) => g.id === 'blue-multipail');
+    if (bucket) {
+      goodBag = refillBag(
+        GOODS.filter((g) => g.id !== 'blue-multipail'),
+        'blue-multipail'
+      );
+      goodSpawnCount += 1;
+      lastGoodId = bucket.id;
+      return bucket;
+    }
+  }
+
+  if (goodBag.length === 0) {
+    goodBag = refillBag(GOODS, lastGoodId);
+  }
+  const chosen = goodBag.pop();
+  goodSpawnCount += 1;
   lastGoodId = chosen.id;
   return chosen;
 }
 
 function pickSpawnKind() {
+  // Start with 1 bad thing, then 1 good thing (always blue MultiPail)
   if (spawnCount === 0) return 'bad';
   if (spawnCount === 1) return 'good';
 
-  const active = items.filter((it) => it.status !== 'FLUNG');
-  const badCount = active.filter((it) => it.kind === 'bad').length;
-  const goodCount = active.filter((it) => it.kind === 'good').length;
-
-  if (badCount >= 3 && goodCount === 0) return 'good';
-  if (goodCount >= 3 && badCount === 0) return 'bad';
-  return Math.random() < 0.5 ? 'good' : 'bad';
+  // Equal 50/50 shuffle bag for good vs. bad drops
+  if (kindBag.length === 0) {
+    kindBag = shuffleArray(['bad', 'good', 'bad', 'good']);
+  }
+  return kindBag.pop();
 }
 
 function pickSpawnX(singleItemMode) {
@@ -352,6 +391,10 @@ function resetAfterDead() {
   score = 0;
   runTime = 0;
   spawnCount = 0;
+  goodSpawnCount = 0;
+  dangerBag = [];
+  goodBag = [];
+  kindBag = [];
   spawnTimer = 0.65;
   jerryPauseTimer = 0;
   gamePhase = 'PLAYING';

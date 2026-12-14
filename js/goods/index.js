@@ -879,4 +879,84 @@ export const GOODS = [
       });
     },
   },
+
+  {
+    id: 'william-sherman',
+    label: 'William Tecumseh Sherman',
+    points: 100,
+    _img: (() => {
+      const img = new Image();
+      img.src = 'assets/william-sherman.png';
+      return img;
+    })(),
+    draw(ctx, item) {
+      withTransform(ctx, item, () => {
+        const r = 29;
+        const cy = -32;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(0, cy, r, 0, Math.PI * 2);
+        ctx.fillStyle = '#1d3557';
+        ctx.fill();
+        ctx.clip();
+        if (this._img.complete && this._img.naturalWidth > 0) {
+          ctx.drawImage(this._img, -r, cy - r, r * 2, r * 2);
+        }
+        ctx.restore();
+
+        // Gold Union trim ring + bold cartoon outline
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(0, cy, r, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#222';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(0, cy, r + 2, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+    },
+  },
+
+  {
+    id: 'daphne',
+    label: 'Daphne',
+    points: 100,
+    _img: (() => {
+      const img = new Image();
+      img.src = 'assets/daphne.png';
+      return img;
+    })(),
+    draw(ctx, item) {
+      withTransform(ctx, item, () => {
+        const r = 29;
+        const cy = -32;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(0, cy, r, 0, Math.PI * 2);
+        ctx.fillStyle = '#6d28d9';
+        ctx.fill();
+        ctx.clip();
+        if (this._img.complete && this._img.naturalWidth > 0) {
+          ctx.drawImage(this._img, -r, cy - r, r * 2, r * 2);
+        }
+        ctx.restore();
+
+        // Purple & lime Daphne accent ring + bold cartoon outline
+        ctx.strokeStyle = '#84cc16';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(0, cy, r, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#222';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(0, cy, r + 2, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+    },
+  },
 ];

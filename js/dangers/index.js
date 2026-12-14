@@ -13,6 +13,9 @@ import emperorStarWars from './emperorStarWars.js';
 import citizenKane from './citizenKane.js';
 import burkeAlien from './burkeAlien.js';
 import theAlien from './theAlien.js';
+import aleisterCrowley from './aleisterCrowley.js';
+import georgeCuster from './georgeCuster.js';
+import sentientBag from './sentientBag.js';
 
 export const DANGERS = [
   radioactiveHelmet,
@@ -25,4 +28,7 @@ export const DANGERS = [
   citizenKane,
   burkeAlien,
   theAlien,
+  aleisterCrowley,
+  georgeCuster,
+  sentientBag,
 ];

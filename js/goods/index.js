@@ -806,4 +806,77 @@ export const GOODS = [
       });
     },
   },
+
+  {
+    id: 'blue-multipail',
+    label: 'blue MultiPail',
+    points: 100,
+    draw(ctx, item) {
+      withTransform(ctx, item, () => {
+        ctx.strokeStyle = '#222';
+        ctx.lineWidth = 3.5;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+
+        // Signature angled pour/roller side extension flaring right
+        ctx.fillStyle = '#0066e6';
+        ctx.beginPath();
+        ctx.moveTo(10, -56);
+        ctx.lineTo(34, -58);
+        ctx.lineTo(18, -14);
+        ctx.lineTo(8, -18);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Main tapered bright-blue MultiPail bucket body
+        ctx.fillStyle = '#0a7cff';
+        ctx.beginPath();
+        ctx.moveTo(-24, -54);
+        ctx.lineTo(20, -54);
+        ctx.lineTo(14, -4);
+        ctx.quadraticCurveTo(-2, 1, -18, -4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Molded top rim lip & reinforcing ribs
+        ctx.fillStyle = '#1e88ff';
+        ctx.beginPath();
+        ctx.roundRect(-27, -60, 50, 10, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = '#222';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-24, -44);
+        ctx.lineTo(20, -44);
+        ctx.stroke();
+
+        // Subtle white bottom accent stripe & highlight
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+        ctx.fillRect(-15, -13, 24, 3.5);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+        ctx.beginPath();
+        ctx.roundRect(-18, -40, 6, 22, 3);
+        ctx.fill();
+
+        // Curved silver wire bail handle on the right side
+        ctx.strokeStyle = '#222';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(18, -47);
+        ctx.quadraticCurveTo(36, -34, 24, -14);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(18, -47);
+        ctx.quadraticCurveTo(36, -34, 24, -14);
+        ctx.stroke();
+      });
+    },
+  },
 ];
